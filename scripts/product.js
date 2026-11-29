@@ -177,7 +177,7 @@ for (let related of data.data.ProductRelated) {
   });
   const data_product = await response_product.json()
   document.getElementById("similar").innerHTML += `<div class="col"><section class="card h-100" style="height: 1fr">
-  <img src="${data_product.data.Gallery[0].Pic}" class="card-img-top gallery" alt="...">
+  <img src="${data_product.data.Image.HighPic}" class="card-img-top gallery" alt="...">
   <div class="card-body">
     <h4 class="card-title">${data_product.data.GeneralInfo.ProductName}</h4>
     <p class="card-text">${data_product.data.GeneralInfo.Description.MiddleDesc}</p>

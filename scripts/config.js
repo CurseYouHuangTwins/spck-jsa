@@ -4,7 +4,7 @@ link.type = 'text/css';
 link.href = '../css/style.css';
 
 document.head.appendChild(link);
-document.head.innerHTML += '<link href="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.1/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-B/GM4XqrwHnWXNOWMbloTmrYXZg10cakYGmpfsR/bbzQ6JAJI4ihuyADKLnBgrCe" crossorigin="anonymous">'
+document.head.innerHTML += '<link href="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.1/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-B/GM4XqrwHnWXNOWMbloTmrYXZg10cakYGmpfsR/bbzQ6JAJI4ihuyADKLnBgrCe" crossorigin="anonymous"><link rel="icon" type="image/x-icon" href="../favicon.ico">'
 document.body.innerHTML = `<nav class="navbar md:navbar-expand bg-1">
   <div class="container-fluid">
     <a class="navbar-brand" href="#">Navbar</a>
