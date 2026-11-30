@@ -1,29 +1,6 @@
-import {MAIN_API_KEY} from "./config.js"; // required for bootstrap
+import { MAIN_API_KEY } from "./config.js"; // required for bootstrap
+
 const workerUrl = "https://snowy-pine-57a7.hung027558.workers.dev";
-const response_suppliers = await fetch(`${workerUrl}/suppliers.xml.gz`);
-
-if (!response_suppliers.ok) {
-  throw new Error(`Supplier list request failed: ${response_suppliers.status} ${response_suppliers.statusText}`);
-}
-
-if (!response_suppliers.body) {
-  throw new Error("Supplier list response has no body");
-}
-
-// Start of gzip XML parsing
-
-const compressedBytes = new Uint8Array(await response_suppliers.arrayBuffer());
-const memberStarts = [0];
-
-for (let i = 1; i < compressedBytes.length - 2; i++) {
-  if (
-    compressedBytes[i] === 0x1f &&
-    compressedBytes[i + 1] === 0x8b &&
-    compressedBytes[i + 2] === 0x08
-  ) {
-    memberStarts.push(i);
-  }
-}
 
 async function decompressGzipMember(bytes) {
   const stream = new Blob([bytes])
@@ -41,48 +18,107 @@ async function decompressGzipMember(bytes) {
   return chunks;
 }
 
-const decoder = new TextDecoder();
-const xmlChunks = [];
-let memberStart = 0;
+async function fetchXml(path, label) {
+  const response = await fetch(`${workerUrl}${path}`);
+  if (!response.ok) {
+    throw new Error(`${label} request failed: ${response.status} ${response.statusText}`);
+  }
 
-while (memberStart < compressedBytes.length) {
-  const possibleEnds = memberStarts
-    .filter((start) => start > memberStart)
-    .concat(compressedBytes.length);
-  let memberChunks;
-  let memberEnd;
-  let lastError;
+  const compressedBytes = new Uint8Array(await response.arrayBuffer());
+  const memberStarts = [0];
 
-  for (const candidateEnd of possibleEnds) {
-    try {
-      memberChunks = await decompressGzipMember(
-        compressedBytes.subarray(memberStart, candidateEnd)
-      );
-      memberEnd = candidateEnd;
-      break;
-    } catch (error) {
-      lastError = error;
+  for (let i = 1; i < compressedBytes.length - 2; i++) {
+    if (
+      compressedBytes[i] === 0x1f &&
+      compressedBytes[i + 1] === 0x8b &&
+      compressedBytes[i + 2] === 0x08
+    ) {
+      memberStarts.push(i);
     }
   }
 
-  if (memberChunks === undefined || memberEnd === undefined) {
-    throw new Error(
-      `Could not decode gzip member at byte ${memberStart}: ${String(lastError)}`
-    );
+  const decoder = new TextDecoder();
+  const xmlChunks = [];
+  let memberStart = 0;
+
+  while (memberStart < compressedBytes.length) {
+    const possibleEnds = memberStarts
+      .filter((start) => start > memberStart)
+      .concat(compressedBytes.length);
+    let memberChunks;
+    let memberEnd;
+    let lastError;
+
+    for (const candidateEnd of possibleEnds) {
+      try {
+        memberChunks = await decompressGzipMember(
+          compressedBytes.subarray(memberStart, candidateEnd)
+        );
+        memberEnd = candidateEnd;
+        break;
+      } catch (error) {
+        lastError = error;
+      }
+    }
+
+    if (memberChunks === undefined || memberEnd === undefined) {
+      throw new Error(
+        `Could not decode ${label} gzip member at byte ${memberStart}: ${String(lastError)}`
+      );
+    }
+
+    for (const chunk of memberChunks) {
+      xmlChunks.push(decoder.decode(chunk, { stream: true }));
+    }
+    memberStart = memberEnd;
   }
 
-  for (const chunk of memberChunks) {
-    xmlChunks.push(decoder.decode(chunk, { stream: true }));
+  const xmlText = xmlChunks.join("") + decoder.decode();
+  if (!xmlText) {
+    throw new Error(`${label} XML is empty`);
   }
-  memberStart = memberEnd;
+
+  return xmlText;
 }
 
-const xmlText = xmlChunks.join("") + decoder.decode();
-if (!xmlText) {
-  throw new Error("The decompressed index is empty");
+const [productsXml, suppliersXml] = await Promise.all([
+  fetchXml("/daily-index.xml.gz", "Product index"),
+  fetchXml("/suppliers.xml.gz", "Supplier list"),
+]);
+
+const productIds = [
+  ...productsXml.matchAll(/Product_ID="(.*?)" Updated=/g),
+].map((match) => match[1]);
+
+console.log("Product IDs:", productIds);
+const regex = /(?<!langid="[^"]{1,2}"\s)Name="(.*?)"\s[SU]/gs
+
+const brands = [...suppliersXml.matchAll(regex)].map(match => match[1]);
+
+console.log(brands);
+
+const params = new URLSearchParams(window.location.search);
+const sectionParam = params.get("section");
+const brandSection = sectionParam === null ? 0 : Number(sectionParam);
+
+if (!Number.isSafeInteger(brandSection) || brandSection < 0) {
+    throw new Error("Section must be a non-negative integer");
 }
 
-// End of gzip XML parsing
-
-console.log("Supplier list XML:");
-console.log(xmlText);
+document.getElementById("beginningBrand").innerHTML = brands[brandSection*100]
+for (var i = brandSection*100+1; i < brandSection*100+100; i++) {
+    document.getElementById("brandDropdown").innerHTML += `<option value=${i+1}>${brands[i]}</option>`
+}
+if (brandSection === 0) {
+    document.getElementById("cur").setAttribute("href", "?section=1");
+    document.getElementById("next").setAttribute("href", "?section=2");
+    document.getElementById("prev").parentElement.classList.add("active");
+} else {
+    document.getElementById("prev").setAttribute("href", `?section=${brandSection-1}`);
+    document.getElementById("cur").parentElement.classList.add("active");
+    document.getElementById("cur").setAttribute("href", `?section=${brandSection}`);
+    document.getElementById("next").setAttribute("href", `?section=${brandSection+1}`);
+    document.getElementById("prev").innerHTML = `${brandSection-1}`
+    document.getElementById("cur").innerHTML = brandSection
+    document.getElementById("next").innerHTML = `${brandSection+1}`
+}
