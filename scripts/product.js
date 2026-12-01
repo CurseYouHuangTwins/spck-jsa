@@ -183,6 +183,6 @@ for (let related of data.data.ProductRelated) {
     <p class="card-text">${data_product.data.GeneralInfo.Description.MiddleDesc}</p>
     <a href="product.html?product=${data_product.data.GeneralInfo.IcecatId}" class="btn-solid theme-primary mt-auto">Go to product</a>
   </div>
-</section></col>`
+</section></div>`
 
 }

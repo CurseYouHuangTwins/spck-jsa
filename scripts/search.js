@@ -122,3 +122,42 @@ if (brandSection === 0) {
     document.getElementById("cur").innerHTML = brandSection
     document.getElementById("next").innerHTML = `${brandSection+1}`
 }
+const brandDropdown = document.getElementById("brandDropdown");
+
+brandDropdown.addEventListener("change", (event) => {
+  const selectedBrand =
+    event.currentTarget.selectedOptions[0]?.textContent.trim();
+
+    document.getElementById("results").innerHTML = ""
+  console.log("Selected brand:", selectedBrand);
+  
+(async () => {
+    for (const productId of productIds) {
+      const response_product = await fetch("https://live.icecat.biz/api?lang=EN&icecat_id="+productId+"&UserName=Hung027558", {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer "+MAIN_API_KEY,
+            // "api-token": MAIN_API_KEY, // Doesn't work
+            // "content-token": CONTENT_API_KEY // Doesn't work
+          },
+        });
+        const data_product = await response_product.json()
+        console.log(`Processed product ID: ${productId}, Brand: ${data_product.data.GeneralInfo.Brand}`);
+      if (data_product.data.GeneralInfo.Brand === selectedBrand) {
+        document.getElementById("results").innerHTML += `<div class="col"><section class="card h-100 product-card">
+        <img src="${data_product.data.Gallery[0].Pic}" class="card-img-top" alt="${data_product.data.GeneralInfo.ProductName}">
+        <div class="card-body d-flex flex-column">
+          <h5 class="card-title">${data_product.data.GeneralInfo.ProductName}</h5>
+          <p class="card-subtitle fg-3">${data_product.data.GeneralInfo.Brand}</p>
+          <p class="card-text">${data_product.data.GeneralInfo.Description.MiddleDesc}</p>
+          <a href="product.html?product=${data_product.data.GeneralInfo.IcecatId}" class="btn-solid theme-primary mt-auto">Go to product</a>
+        </div>
+      </section></div>`
+      console.log("Included")
+      }
+      
+    }
+  })();
+  
+});
