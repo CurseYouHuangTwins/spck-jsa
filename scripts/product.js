@@ -1,19 +1,14 @@
-import { MAIN_API_KEY } from "./config.js";
-import { CONTENT_API_KEY } from "./config.js"; // Both are valid
+import "./config.js";
+import { fetchIcecatProduct } from "./icecat.js";
 
 const params = new URLSearchParams(window.location.search);
 const productId = params.get('product');
 
-const response = await fetch("https://live.icecat.biz/api?lang=EN&icecat_id="+productId+"&UserName=Hung027558", {
-  method: "GET",
-  headers: {
-    "Content-Type": "application/json",
-    "Authorization": "Bearer "+MAIN_API_KEY,
-    // "Api-Token": MAIN_API_KEY, // Doesn't work, apparently fetch() converts all headers to lowercase, so the server doesn't recognize it
-    // "content-token": CONTENT_API_KEY // Doesn't work for the same reason 
-  },
-});
-const data = await response.json()
+if (!productId) {
+  throw new Error("Missing product ID in the page URL.");
+}
+
+const data = await fetchIcecatProduct(productId);
 console.log(data) // works normally, displays what you'd expect
 document.getElementById("carousel-one").src = data.data.Gallery[0].Pic
 for (var i = 1; i < data.data.Gallery.length; i++) {
@@ -165,17 +160,10 @@ for (let mediaIndex = 0; mediaIndex < data.data.Multimedia.length; mediaIndex++)
   document.getElementById("myTabContentM").innerHTML += `<div class="tab-pane fade${isActive ? ' show active' : ''}" id="${paneId}" role="tabpanel" aria-labelledby="${tabId}" tabindex="0">${mediaContent}</div>`;
 }
 
+document.getElementById("brand").innerHTML = `<h4>Brand: ${data.data.GeneralInfo.Brand}</h4><br><img src="${data.data.GeneralInfo.BrandInfo.BrandLogo}" alt="${data.data.GeneralInfo.Brand} Logo">`
+
 for (let related of data.data.ProductRelated) {
-  const response_product = await fetch("https://live.icecat.biz/api?lang=EN&icecat_id="+related.IcecatID+"&UserName=Hung027558", {
-    method: "GET",
-    headers: {
-      "Content-Type": "application/json",
-      "Authorization": "Bearer "+MAIN_API_KEY,
-      // "api-token": MAIN_API_KEY, // Doesn't work
-      // "content-token": CONTENT_API_KEY // Doesn't work
-    },
-  });
-  const data_product = await response_product.json()
+  const data_product = await fetchIcecatProduct(related.IcecatID);
   document.getElementById("similar").innerHTML += `<div class="col"><section class="card h-100" style="height: 1fr">
   <img src="${data_product.data.Image.HighPic}" class="card-img-top gallery" alt="...">
   <div class="card-body">

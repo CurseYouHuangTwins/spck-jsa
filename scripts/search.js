@@ -1,4 +1,5 @@
-import { MAIN_API_KEY } from "./config.js"; // required for bootstrap
+import "./config.js";
+import { fetchIcecatProduct } from "./icecat.js";
 
 const workerUrl = "https://snowy-pine-57a7.hung027558.workers.dev";
 
@@ -133,16 +134,7 @@ brandDropdown.addEventListener("change", (event) => {
   
 (async () => {
     for (const productId of productIds) {
-      const response_product = await fetch("https://live.icecat.biz/api?lang=EN&icecat_id="+productId+"&UserName=Hung027558", {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": "Bearer "+MAIN_API_KEY,
-            // "api-token": MAIN_API_KEY, // Doesn't work
-            // "content-token": CONTENT_API_KEY // Doesn't work
-          },
-        });
-        const data_product = await response_product.json()
+        const data_product = await fetchIcecatProduct(productId);
         console.log(`Processed product ID: ${productId}, Brand: ${data_product.data.GeneralInfo.Brand}`);
       if (data_product.data.GeneralInfo.Brand === selectedBrand) {
         document.getElementById("results").innerHTML += `<div class="col"><section class="card h-100 product-card">
