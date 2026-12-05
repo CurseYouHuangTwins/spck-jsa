@@ -162,6 +162,8 @@ for (let mediaIndex = 0; mediaIndex < data.data.Multimedia.length; mediaIndex++)
 
 document.getElementById("brand").innerHTML = `<h4>Brand: ${data.data.GeneralInfo.Brand}</h4><br><img src="${data.data.GeneralInfo.BrandInfo.BrandLogo}" alt="${data.data.GeneralInfo.Brand} Logo">`
 
+document.getElementById("experimental").href=`https://icecat.biz/en/p/${encodeURIComponent(data.data.GeneralInfo.Brand)}/${data.data.GeneralInfo.BrandPartCode}/${Object.hasOwn(data.data.GeneralInfo.ProductFamily, 'Value') ? encodeURIComponent(data.data.GeneralInfo.ProductFamily.Value)+"-" : ""}${data.data.GeneralInfo.Category.Name.Value}-${data.data.GeneralInfo.GTIN[0]}-${data.data.GeneralInfo.ProductName}-${data.data.GeneralInfo.IcecatId}.html`.replaceAll(" ", "+").toLowerCase()
+
 for (let related of data.data.ProductRelated) {
   const data_product = await fetchIcecatProduct(related.IcecatID);
   document.getElementById("similar").innerHTML += `<div class="col"><section class="card h-100" style="height: 1fr">

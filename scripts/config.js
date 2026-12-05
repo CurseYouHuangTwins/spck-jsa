@@ -41,9 +41,8 @@ bootstrapScript.src = 'https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.1/dist
 bootstrapScript.crossOrigin = 'anonymous';
 document.body.appendChild(bootstrapScript);
 
-const cdnScript = document.createElement('script');
-cdnScript.src = 'https://cdn.jsdelivr.net/npm/mcp-server-js@1.0.0/dist/index.min.js';
-document.body.appendChild(cdnScript);
+
+
 
 export const ICECAT_PROXY_URL = "https://snowy-pine-57a7.hung027558.workers.dev/live"
 export const DATABASE_API_KEY = "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJhIjoicnciLCJpYXQiOjE3OTQ3MDY2ODQsImlkIjoiMDFhMWRjZGEtMjAwMS03M2Q2LWJjYmEtYTM3MWYwNTkyMjUzIiwia2lkIjoiYVZuXzAwdU9pSEc4a2dWemZHOEprblhWeE1tZ3pnT0FsdVdBWDV0Q3phbyIsInJpZCI6ImJjNWQxMTgxLTAzZDItNDJjNi04ZDhmLTQ5MjMwNmRlMWU4MyJ9.ncs2X6RgxCQ4Swhog2BBOQfXpscvtskvTcUhz-1AErxvVfUEYFzrjDnCtmQ8Vpgcpg7jlAf7T9NHYfgfCb3PDQ"
