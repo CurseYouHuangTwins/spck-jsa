@@ -1,37 +1,45 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <title>Search products</title>
 </head>
-
 <body>
-    <select class="form-control" id="brandDropdown" placeholder="Choose a language">
-        <option value="1" id="beginningBrand">Please wait... (This might take a while with slow internet)</option>
-    </select>
-    <nav aria-label="Page navigation example">
-        <ul class="pagination">
-            <li class="page-item">
-                <a class="page-link" href="#" aria-label="Previous">
-        <span aria-hidden="true">&laquo;</span>
-      </a>
-            </li>
-            <li class="page-item"><a class="page-link" href="#" id="prev">1</a></li>
-            <li class="page-item"><a class="page-link" href="#" id="cur">2</a></li>
-            <li class="page-item"><a class="page-link" href="#" id="next">3</a></li>
-            <li class="page-item">
-                <a class="page-link" href="#" aria-label="Next">
-        <span aria-hidden="true">&raquo;</span>
-      </a>
-            </li>
-        </ul>
-    </nav>
-    <div id="results" class="container row">
-        
-    </div>
+    <main class="container py-4">
+        <h1>Search products</h1>
+        <form id="search-form" class="row g-3 align-items-end">
+            <div class="col-md-5">
+                <label class="form-label" for="search-input">Search words</label>
+                <input class="form-control" id="search-input" type="search"
+                    placeholder="For example: laptop desktop">
+                <small>Matches any search word in product names, descriptions, families, categories, brands, or part codes.</small>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="brandDropdown">Company</label>
+                <select class="form-control" id="brandDropdown">
+                    <option value="">All companies</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="familyDropdown">Product family</label>
+                <select class="form-control" id="familyDropdown" disabled>
+                    <option value="">Select a company first</option>
+                </select>
+            </div>
+            <div class="col-md-1">
+                <button class="btn-solid theme-primary" type="submit">Search</button>
+            </div>
+        </form>
+        <nav class="mt-3" aria-label="Company pages">
+            <a class="page-link d-inline-block" href="#" id="prev">Previous</a>
+            <span class="page-link d-inline-block" id="cur" aria-current="page"></span>
+            <a class="page-link d-inline-block" href="#" id="next">Next</a>
+        </nav>
+        <p id="search-status" class="mt-3" aria-live="polite">Loading Icecat product and company lists...</p>
+        <p id="search-count" aria-live="polite">No search results yet.</p>
+        <div id="results" class="container row g-3"></div>
+    </main>
     <script type="module" src="./scripts/search.js"></script>
 </body>
-
 </html>

@@ -1,6 +1,6 @@
 
 import "./config.js"
-import { fetchIcecatProduct } from "./icecat.js";
+import { fetchIcecatProduct, rpc } from "./icecat.js";
 
 const workerUrl = "https://snowy-pine-57a7.hung027558.workers.dev";
 
@@ -82,3 +82,158 @@ async function fetchXml(path, label) {
 
   return xmlText;
 }
+
+const popularProducts = [];
+const output = document.getElementById("popular-products");
+const progress = document.getElementById("popular-progress");
+const renderedCards = new Map();
+
+function insertPopularProduct(product) {
+  const index = popularProducts.findIndex(
+    (current) => current.popularity < product.popularity
+  );
+
+  if (index === -1) {
+    if (popularProducts.length === 25) return false;
+    popularProducts.push(product);
+  } else {
+    popularProducts.splice(index, 0, product);
+  }
+
+  if (popularProducts.length > 25) popularProducts.pop();
+  return true;
+}
+
+function createProductCard(product) {
+  const column = document.createElement("div");
+  column.className = "col";
+
+  const card = document.createElement("section");
+  card.className = "card h-100 product-card";
+
+  if (product.image) {
+    const image = document.createElement("img");
+    image.className = "card-img-top";
+    image.src = product.image;
+    image.alt = product.name;
+    image.loading = "lazy";
+    image.decoding = "async";
+    card.append(image);
+  } else {
+    const placeholder = document.createElement("div");
+    placeholder.className = "product-card-image-placeholder";
+    placeholder.textContent = "No image available";
+    card.append(placeholder);
+  }
+
+  const body = document.createElement("div");
+  body.className = "card-body d-flex flex-column";
+
+  const rank = document.createElement("p");
+  rank.className = "product-popularity";
+  rank.textContent = `Popularity: ${product.popularity}`;
+
+  const title = document.createElement("h2");
+  title.className = "card-title";
+  title.textContent = product.name;
+
+  const brand = document.createElement("p");
+  brand.className = "card-subtitle fg-3";
+  brand.textContent = product.brand;
+
+  const description = document.createElement("p");
+  description.className = "card-text";
+  description.textContent = product.description;
+
+  const link = document.createElement("a");
+  link.className = "btn-solid theme-primary mt-auto";
+  link.href = `product.html?product=${encodeURIComponent(product.icecatId)}`;
+  link.textContent = "Go to product";
+
+  body.append(rank, title, brand, description, link);
+  card.append(body);
+  column.append(card);
+  return column;
+}
+
+function renderPopularProducts() {
+  const currentIds = new Set(popularProducts.map((product) => product.icecatId));
+
+  for (const [icecatId, card] of renderedCards) {
+    if (!currentIds.has(icecatId)) {
+      card.remove();
+      renderedCards.delete(icecatId);
+    }
+  }
+
+  for (const [index, product] of popularProducts.entries()) {
+    let card = renderedCards.get(product.icecatId);
+    if (!card) {
+      card = createProductCard(product);
+      renderedCards.set(product.icecatId, card);
+    }
+
+    card.querySelector(".product-popularity").textContent =
+      `#${index + 1} - Popularity: ${product.popularity}`;
+    output.append(card);
+  }
+}
+
+const productsXml = await fetchXml("/daily-index.xml.gz", "Products");
+const productIds = [
+  ...productsXml.matchAll(/Product_ID="(.*?)" Updated=/g),
+].map((match) => match[1]);
+
+for (const [index, productId] of productIds.entries()) {
+  progress.textContent = `Checking product ${index + 1} of ${productIds.length}...`;
+  const data = await fetchIcecatProduct(productId);
+  const generalInfo = data.data.GeneralInfo;
+  const gtinValue = generalInfo.GTIN;
+  const gtinCandidate = (Array.isArray(gtinValue) ? gtinValue : [gtinValue])
+    .find((value) => value != null && String(value).trim() !== "");
+  const gtin = gtinCandidate == null ? "" : String(gtinCandidate).trim();
+
+  if (!gtin) {
+    console.warn(`Skipping product ${productId}: no GTIN`);
+    continue;
+  }
+
+  const analyticsResponse = await rpc("tools/call", {
+    name: "product_analytics",
+    arguments: { gtin },
+  });
+
+  if (analyticsResponse.error || analyticsResponse.result?.isError) {
+    throw new Error(
+      `Analytics request failed for product ${productId}: ${
+        analyticsResponse.error?.message || "tool returned an error"
+      }`
+    );
+  }
+
+  const rawPopularity =
+    analyticsResponse.result?.structuredContent?.popularity;
+  const popularity = Number(rawPopularity);
+  if (
+    rawPopularity === undefined ||
+    rawPopularity === null ||
+    rawPopularity === "" ||
+    !Number.isFinite(popularity)
+  ) {
+    throw new Error(`Invalid popularity score for product ${productId}`);
+  }
+
+  const icecatId = generalInfo.IcecatID ?? generalInfo.IcecatId ?? productId;
+  const changed = insertPopularProduct({
+    icecatId,
+    name: generalInfo.ProductName || `Product ${productId}`,
+    brand: generalInfo.Brand || "",
+    description: generalInfo.Description?.MiddleDesc || "",
+    image: data.data.Gallery?.[0]?.Pic || data.data.Image?.HighPic || "",
+    popularity,
+  });
+
+  if (changed) renderPopularProducts();
+}
+
+progress.textContent = `Finished checking ${productIds.length} products. Showing the top ${popularProducts.length}.`;

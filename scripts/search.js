@@ -88,68 +88,326 @@ const [productsXml, suppliersXml] = await Promise.all([
 ]);
 
 const productIds = [
-  ...productsXml.matchAll(/Product_ID="(.*?)" Updated=/g),
-].map((match) => match[1]);
-
-console.log("Product IDs:", productIds);
-const regex = /(?<!langid="[^"]{1,2}"\s)Name="(.*?)"\s[SU]/gs
-
-const brands = [...suppliersXml.matchAll(regex)].map(match => match[1]);
-
-console.log(brands);
+  ...new Set(
+    [...productsXml.matchAll(/Product_ID="(.*?)" Updated=/g)].map(
+      (match) => match[1]
+    )
+  ),
+];
+const supplierNamePattern = /(?<!langid="[^"]{1,2}"\s)Name="(.*?)"\s[SU]/gs;
+const rawBrands = [
+  ...new Set(
+    [...suppliersXml.matchAll(supplierNamePattern)]
+      .map((match) => match[1])
+      .filter(Boolean)
+  ),
+];
+const brands = rawBrands.map((brand) => {
+  const parsed = new DOMParser().parseFromString(
+    `<brand>${brand}</brand>`,
+    "application/xml"
+  );
+  const parserError = parsed.querySelector("parsererror");
+  if (parserError) {
+    throw new Error(`Could not decode supplier name: ${brand}`);
+  }
+  return parsed.documentElement.textContent;
+});
 
 const params = new URLSearchParams(window.location.search);
 const sectionParam = params.get("section");
 const brandSection = sectionParam === null ? 0 : Number(sectionParam);
+const brandsPerPage = 100;
+const pageCount = Math.ceil(brands.length / brandsPerPage);
 
-if (!Number.isSafeInteger(brandSection) || brandSection < 0) {
-    throw new Error("Section must be a non-negative integer");
+if (
+  !Number.isSafeInteger(brandSection) ||
+  brandSection < 0 ||
+  (pageCount === 0 ? brandSection !== 0 : brandSection >= pageCount)
+) {
+  throw new Error("Company page must be a valid non-negative integer");
 }
 
-document.getElementById("beginningBrand").innerHTML = brands[brandSection*100]
-for (var i = brandSection*100+1; i < brandSection*100+100; i++) {
-    document.getElementById("brandDropdown").innerHTML += `<option value=${i+1}>${brands[i]}</option>`
-}
-if (brandSection === 0) {
-    document.getElementById("cur").setAttribute("href", "?section=1");
-    document.getElementById("next").setAttribute("href", "?section=2");
-    document.getElementById("prev").parentElement.classList.add("active");
-} else {
-    document.getElementById("prev").setAttribute("href", `?section=${brandSection-1}`);
-    document.getElementById("cur").parentElement.classList.add("active");
-    document.getElementById("cur").setAttribute("href", `?section=${brandSection}`);
-    document.getElementById("next").setAttribute("href", `?section=${brandSection+1}`);
-    document.getElementById("prev").innerHTML = `${brandSection-1}`
-    document.getElementById("cur").innerHTML = brandSection
-    document.getElementById("next").innerHTML = `${brandSection+1}`
-}
+const searchForm = document.getElementById("search-form");
+const searchInput = document.getElementById("search-input");
 const brandDropdown = document.getElementById("brandDropdown");
+const familyDropdown = document.getElementById("familyDropdown");
+const results = document.getElementById("results");
+const searchStatus = document.getElementById("search-status");
+const searchCount = document.getElementById("search-count");
+const previousPage = document.getElementById("prev");
+const currentPage = document.getElementById("cur");
+const nextPage = document.getElementById("next");
 
-brandDropdown.addEventListener("change", (event) => {
-  const selectedBrand =
-    event.currentTarget.selectedOptions[0]?.textContent.trim();
+for (const brand of brands.slice(
+  brandSection * brandsPerPage,
+  (brandSection + 1) * brandsPerPage
+)) {
+  const option = document.createElement("option");
+  option.value = brand;
+  option.textContent = brand;
+  brandDropdown.append(option);
+}
 
-    document.getElementById("results").innerHTML = ""
-  console.log("Selected brand:", selectedBrand);
-  
-(async () => {
-    for (const productId of productIds) {
-        const data_product = await fetchIcecatProduct(productId);
-        console.log(`Processed product ID: ${productId}, Brand: ${data_product.data.GeneralInfo.Brand}`);
-      if (data_product.data.GeneralInfo.Brand === selectedBrand) {
-        document.getElementById("results").innerHTML += `<div class="col"><section class="card h-100 product-card">
-        <img src="${data_product.data.Gallery[0].Pic}" class="card-img-top" alt="${data_product.data.GeneralInfo.ProductName}">
-        <div class="card-body d-flex flex-column">
-          <h5 class="card-title">${data_product.data.GeneralInfo.ProductName}</h5>
-          <p class="card-subtitle fg-3">${data_product.data.GeneralInfo.Brand}</p>
-          <p class="card-text">${data_product.data.GeneralInfo.Description.MiddleDesc}</p>
-          <a href="product.html?product=${data_product.data.GeneralInfo.IcecatId}" class="btn-solid theme-primary mt-auto">Go to product</a>
-        </div>
-      </section></div>`
-      console.log("Included")
-      }
-      
+currentPage.textContent = pageCount
+  ? `${brandSection + 1} / ${pageCount}`
+  : "No companies";
+previousPage.hidden = brandSection === 0;
+nextPage.hidden = brandSection + 1 >= pageCount;
+previousPage.href = `?section=${brandSection - 1}`;
+nextPage.href = `?section=${brandSection + 1}`;
+
+let activeSearchId = 0;
+let activeSearchTokens = [];
+let loadedBrandProducts = [];
+let visibleResultCount = 0;
+const knownFamilies = new Set();
+
+function normalizeText(value) {
+  return String(value ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
+function tokenizeQuery(query) {
+  return normalizeText(query)
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+}
+
+function getIcecatText(value) {
+  if (typeof value === "string" || typeof value === "number") {
+    return String(value).trim();
+  }
+  if (value && typeof value === "object" && "Value" in value) {
+    return getIcecatText(value.Value);
+  }
+  return "";
+}
+
+function resetFamilies(brand) {
+  knownFamilies.clear();
+  const option = document.createElement("option");
+  option.value = "";
+  option.textContent = brand ? "All product families" : "Select a company first";
+  familyDropdown.replaceChildren(option);
+  familyDropdown.disabled = !brand;
+}
+
+function addFamilyOption(family) {
+  const normalizedFamily = normalizeText(family);
+  if (!normalizedFamily || knownFamilies.has(normalizedFamily)) return;
+
+  knownFamilies.add(normalizedFamily);
+  const options = [...familyDropdown.options].slice(1);
+  const option = document.createElement("option");
+  option.value = normalizedFamily;
+  option.textContent = family;
+  options.push(option);
+  options.sort((left, right) => left.textContent.localeCompare(right.textContent));
+  const selectedFamily = familyDropdown.value;
+  const allFamiliesOption = familyDropdown.options[0];
+  familyDropdown.replaceChildren(allFamiliesOption, ...options);
+  familyDropdown.value = selectedFamily;
+}
+
+function productMatchesQuery(product, tokens) {
+  if (tokens.length === 0) return true;
+  return tokens.some((token) => product.searchText.includes(token));
+}
+
+function productMatchesFamily(product) {
+  return (
+    !familyDropdown.value ||
+    normalizeText(product.family) === familyDropdown.value
+  );
+}
+
+function updateResultCount() {
+  searchCount.textContent = `${visibleResultCount} matching product${
+    visibleResultCount === 1 ? "" : "s"
+  } loaded.`;
+}
+
+function createProductCard(product) {
+  const column = document.createElement("div");
+  column.className = "col";
+
+  const card = document.createElement("section");
+  card.className = "card h-100 product-card";
+
+  if (product.image) {
+    const image = document.createElement("img");
+    image.className = "card-img-top";
+    image.src = product.image;
+    image.alt = product.name;
+    image.loading = "lazy";
+    image.decoding = "async";
+    card.append(image);
+  }
+
+  const body = document.createElement("div");
+  body.className = "card-body d-flex flex-column";
+
+  const title = document.createElement("h5");
+  title.className = "card-title";
+  title.textContent = product.name;
+
+  const brand = document.createElement("p");
+  brand.className = "card-subtitle fg-3";
+  brand.textContent = product.brand;
+
+  const description = document.createElement("p");
+  description.className = "card-text";
+  description.textContent = product.description;
+
+  const link = document.createElement("a");
+  link.className = "btn-solid theme-primary mt-auto";
+  link.href = `product.html?product=${encodeURIComponent(product.icecatId)}`;
+  link.textContent = "Go to product";
+
+  body.append(title, brand);
+  if (product.family) {
+    const family = document.createElement("p");
+    family.className = "card-subtitle fg-3";
+    family.textContent = `Family: ${product.family}`;
+    body.append(family);
+  }
+  if (product.category) {
+    const category = document.createElement("p");
+    category.className = "card-subtitle fg-3";
+    category.textContent = `Category: ${product.category}`;
+    body.append(category);
+  }
+  body.append(description, link);
+  card.append(body);
+  column.append(card);
+  return column;
+}
+
+function appendProduct(product) {
+  results.append(createProductCard(product));
+  visibleResultCount += 1;
+  updateResultCount();
+}
+
+function renderLoadedBrandProducts() {
+  results.replaceChildren();
+  visibleResultCount = 0;
+  for (const product of loadedBrandProducts) {
+    if (
+      productMatchesQuery(product, activeSearchTokens) &&
+      productMatchesFamily(product)
+    ) {
+      appendProduct(product);
     }
-  })();
-  
+  }
+}
+
+async function runSearch() {
+  const searchId = ++activeSearchId;
+  const selectedBrand = brandDropdown.value;
+  activeSearchTokens = tokenizeQuery(searchInput.value);
+  loadedBrandProducts = [];
+  visibleResultCount = 0;
+  results.replaceChildren();
+  updateResultCount();
+
+  if (!selectedBrand && activeSearchTokens.length === 0) {
+    searchStatus.textContent = "Enter search words or select a company to search.";
+    return;
+  }
+
+  searchStatus.textContent = `Searching ${productIds.length} Icecat products...`;
+  let skippedNotFound = 0;
+
+  try {
+    for (const [index, productId] of productIds.entries()) {
+      if (searchId !== activeSearchId) return;
+      searchStatus.textContent =
+        `Checking product ${index + 1} of ${productIds.length}...` +
+        (skippedNotFound ? ` (${skippedNotFound} missing products skipped)` : "");
+
+      let data;
+      try {
+        data = await fetchIcecatProduct(productId);
+      } catch (error) {
+        if (searchId !== activeSearchId) return;
+        if (error instanceof Error && error.status === 404) {
+          skippedNotFound += 1;
+          continue;
+        }
+        throw error;
+      }
+      if (searchId !== activeSearchId) return;
+
+      const generalInfo = data.data.GeneralInfo;
+      const brand = getIcecatText(generalInfo.Brand);
+      if (selectedBrand && normalizeText(brand) !== normalizeText(selectedBrand)) {
+        continue;
+      }
+
+      const family = getIcecatText(generalInfo.ProductFamily);
+      const category = getIcecatText(generalInfo.Category?.Name);
+      const product = {
+        icecatId: generalInfo.IcecatId ?? generalInfo.IcecatID ?? productId,
+        name: getIcecatText(generalInfo.ProductName) || `Product ${productId}`,
+        brand,
+        family,
+        category,
+        description: getIcecatText(generalInfo.Description?.MiddleDesc),
+        image: data.data.Gallery?.[0]?.Pic || data.data.Image?.HighPic || "",
+      };
+      product.searchText = normalizeText(
+        [
+          product.name,
+          product.brand,
+          product.family,
+          product.category,
+          generalInfo.BrandPartCode,
+          product.description,
+        ].join(" ")
+      );
+
+      if (selectedBrand) {
+        loadedBrandProducts.push(product);
+        addFamilyOption(family);
+      }
+
+      if (
+        productMatchesQuery(product, activeSearchTokens) &&
+        productMatchesFamily(product)
+      ) {
+        appendProduct(product);
+      }
+    }
+
+    if (searchId === activeSearchId) {
+      searchStatus.textContent =
+        `Finished checking ${productIds.length} Icecat products. ` +
+        `${skippedNotFound} missing products (404) skipped.`;
+    }
+  } catch (error) {
+    if (searchId === activeSearchId) {
+      searchStatus.textContent = `Search failed: ${
+        error instanceof Error ? error.message : String(error)
+      }`;
+      console.error(error);
+    }
+  }
+}
+
+searchForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  void runSearch();
 });
+
+brandDropdown.addEventListener("change", () => {
+  resetFamilies(brandDropdown.value);
+  void runSearch();
+});
+
+familyDropdown.addEventListener("change", renderLoadedBrandProducts);
+
+resetFamilies("");

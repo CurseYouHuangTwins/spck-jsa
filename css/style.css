@@ -1,6 +1,80 @@
 img {
     object-fit: cover
 }
+.popular-products-page {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 1.5rem;
+}
+.popular-products-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 1rem;
+    align-items: stretch;
+}
+.popular-products-grid > .col {
+    min-width: 0;
+}
+.product-card {
+    overflow: hidden;
+    height: 100%;
+    border: 1px solid #dee2e6;
+    border-radius: 0.5rem;
+    background: #fff;
+    box-shadow: 0 0.125rem 0.35rem rgba(0, 0, 0, 0.08);
+}
+.product-card .card-img-top,
+.product-card-image-placeholder {
+    display: grid;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: contain;
+    background: #f8f9fa;
+}
+.product-card-image-placeholder {
+    place-items: center;
+    color: #6c757d;
+}
+.product-card .card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 1rem;
+}
+.product-card .product-popularity {
+    margin: 0;
+    color: #495057;
+    font-size: 0.875rem;
+}
+.product-card .card-title {
+    margin: 0;
+    font-size: 1.1rem;
+}
+.product-card .card-subtitle {
+    color: #6c757d;
+}
+.product-card .card-text {
+    display: -webkit-box;
+    overflow: hidden;
+    margin: 0 0 0.5rem;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+}
+.product-card .mt-auto {
+    margin-top: auto;
+}
+.product-card .btn-solid {
+    display: inline-block;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.25rem;
+    background: #0d6efd;
+    color: #fff;
+    text-align: center;
+    text-decoration: none;
+}
+.product-card .btn-solid:hover {
+    background: #0b5ed7;
+}
 .gallery {
     width: 100%;
     aspect-ratio: 4/3;
