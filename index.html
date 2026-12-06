@@ -8,9 +8,22 @@
 </head>
 <body>
     <main class="popular-products-page">
-        <h1>Popular products</h1>
-        <p id="popular-progress" aria-live="polite">Loading product index...</p>
-        <div id="popular-products" class="popular-products-grid"></div>
+        <header class="popular-products-header">
+            <div>
+                <h1>Popular products</h1>
+                <p id="popular-progress" aria-live="polite">Loading product index...</p>
+            </div>
+            <nav class="popular-carousel-controls" aria-label="Popular products pages">
+                <button id="popular-previous" type="button" aria-label="Previous six products" disabled>
+                    <span aria-hidden="true">&lsaquo;</span>
+                </button>
+                <span id="popular-page" aria-live="polite">Page 1 of 1</span>
+                <button id="popular-next" type="button" aria-label="Next six products" disabled>
+                    <span aria-hidden="true">&rsaquo;</span>
+                </button>
+            </nav>
+        </header>
+        <div id="popular-products" class="popular-products-grid" role="region" aria-label="Popular products"></div>
     </main>
     <script type="module" src="scripts/main.js"></script>
 </body>

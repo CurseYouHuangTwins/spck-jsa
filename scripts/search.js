@@ -1,5 +1,9 @@
 import "./config.js";
-import { fetchIcecatProduct } from "./icecat.js";
+import {
+  fetchIcecatFeaturePopularity,
+  fetchIcecatProduct,
+  isIcecatProductUnavailable,
+} from "./icecat.js";
 
 const workerUrl = "https://snowy-pine-57a7.hung027558.workers.dev";
 
@@ -14,6 +18,11 @@ async function decompressGzipMember(bytes) {
     const { value, done } = await reader.read();
     if (done) break;
     chunks.push(value);
+  }
+
+  function formatIcecatDate(date) {
+    const { year, month, day } = date;
+    return [year, month, day].filter((part) => part > 0).join("-");
   }
 
   return chunks;
@@ -138,6 +147,20 @@ const searchCount = document.getElementById("search-count");
 const previousPage = document.getElementById("prev");
 const currentPage = document.getElementById("cur");
 const nextPage = document.getElementById("next");
+const featureCategory = document.getElementById("feature-category");
+const featureCategoryId = document.getElementById("feature-category-id");
+const featureSort = document.getElementById("feature-sort");
+const featureLifecycle = document.getElementById("feature-lifecycle");
+const featureSortOrder = document.getElementById("feature-sort-order");
+const featureScoreMin = document.getElementById("feature-score-min");
+const featureScoreMax = document.getElementById("feature-score-max");
+const featurePerPage = document.getElementById("feature-per-page");
+const loadPopularFeatures = document.getElementById("load-popular-features");
+const featureStatus = document.getElementById("feature-status");
+const featureResults = document.getElementById("feature-results");
+const featurePreviousPage = document.getElementById("feature-prev");
+const featureNextPage = document.getElementById("feature-next");
+const featurePageLabel = document.getElementById("feature-page");
 
 for (const brand of brands.slice(
   brandSection * brandsPerPage,
@@ -162,6 +185,16 @@ let activeSearchTokens = [];
 let loadedBrandProducts = [];
 let visibleResultCount = 0;
 const knownFamilies = new Set();
+const knownCategories = new Map();
+const brandIdsByName = new Map();
+const featureNames = new Map();
+const selectedFeatureIds = new Set();
+let activeFeatureRequestId = 0;
+let featurePage = 1;
+let featureTotal = 0;
+
+const initialQuery = params.get("q") || params.get("search") || "";
+searchInput.value = initialQuery;
 
 function normalizeText(value) {
   return String(value ?? "")
@@ -184,6 +217,59 @@ function getIcecatText(value) {
     return getIcecatText(value.Value);
   }
   return "";
+}
+
+function getPositiveId(...values) {
+  for (const value of values) {
+    const candidate = getIcecatText(value);
+    if (/^[1-9]\d*$/.test(candidate)) return candidate;
+  }
+  return "";
+}
+
+function getProductFeatureIds(data) {
+  const featureIds = new Set();
+  for (const group of data.data.FeaturesGroups || []) {
+    for (const feature of group.Features || []) {
+      const featureId = getPositiveId(
+        feature.Feature?.ID,
+        feature.Feature?.Id,
+        feature.Feature?.FeatureID
+      );
+      if (!featureId) continue;
+      featureIds.add(featureId);
+
+      const name = getIcecatText(feature.Feature?.Name);
+      if (name && !featureNames.has(featureId)) {
+        featureNames.set(featureId, name);
+      }
+    }
+  }
+  return [...featureIds];
+}
+
+function addCategoryOption(categoryId, categoryName) {
+  if (!categoryId || !categoryName || knownCategories.has(categoryId)) return;
+  knownCategories.set(categoryId, categoryName);
+
+  const selectedCategory = featureCategory.value;
+  const options = [...featureCategory.options].slice(1);
+  const option = document.createElement("option");
+  option.value = categoryId;
+  option.textContent = categoryName;
+  options.push(option);
+  options.sort((left, right) => left.textContent.localeCompare(right.textContent));
+
+  const prompt = featureCategory.options[0];
+  prompt.textContent = "Choose a product category";
+  featureCategory.replaceChildren(prompt, ...options);
+  featureCategory.value = selectedCategory;
+  featureCategory.disabled = false;
+  loadPopularFeatures.disabled = !getFeatureCategoryId();
+}
+
+function getFeatureCategoryId() {
+  return featureCategoryId.value.trim() || featureCategory.value;
 }
 
 function resetFamilies(brand) {
@@ -221,6 +307,17 @@ function productMatchesFamily(product) {
   return (
     !familyDropdown.value ||
     normalizeText(product.family) === familyDropdown.value
+  );
+}
+
+function productMatchesCategory(product) {
+  const categoryId = getFeatureCategoryId();
+  return !categoryId || product.categoryId === categoryId;
+}
+
+function productMatchesSelectedFeatures(product) {
+  return [...selectedFeatureIds].every((featureId) =>
+    product.featureIds.includes(featureId)
   );
 }
 
@@ -298,19 +395,172 @@ function renderLoadedBrandProducts() {
   for (const product of loadedBrandProducts) {
     if (
       productMatchesQuery(product, activeSearchTokens) &&
-      productMatchesFamily(product)
+      productMatchesFamily(product) &&
+      productMatchesCategory(product) &&
+      productMatchesSelectedFeatures(product)
     ) {
       appendProduct(product);
     }
   }
 }
 
+function formatMetric(value, digits = 3) {
+  return Number.isFinite(Number(value)) ? Number(value).toFixed(digits) : "n/a";
+}
+
+function lifecycleLabel(status) {
+  return String(status || "unknown")
+    .replace(/^LIFECYCLE_STATUS_/, "")
+    .toLowerCase();
+}
+
+function renderFeaturePopularity(data) {
+  featureResults.replaceChildren();
+  const featureList = data.features?.items || [];
+  featureTotal = data.pagination?.total ?? featureList.length;
+  const pageSize = data.pagination?.perPage || Number(featurePerPage.value);
+  const returnedPage = data.pagination?.page || featurePage;
+  const lastPage = Math.max(1, Math.ceil(featureTotal / pageSize));
+  featurePage = returnedPage;
+  featurePageLabel.textContent = `Page ${returnedPage} of ${lastPage} (${featureTotal} features)`;
+  featurePreviousPage.disabled = returnedPage <= 1;
+  featureNextPage.disabled = returnedPage >= lastPage;
+
+  if (featureList.length === 0) {
+    const empty = document.createElement("p");
+    empty.textContent = "No feature metrics were found for these filters.";
+    featureResults.append(empty);
+    return;
+  }
+
+  const list = document.createElement("div");
+  list.className = "feature-popularity-list";
+  for (const metric of featureList) {
+    const id = String(metric.featureId);
+    const row = document.createElement("article");
+    row.className = "feature-popularity-item";
+
+    const label = document.createElement("label");
+    label.className = "feature-popularity-name";
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.value = id;
+    checkbox.checked = selectedFeatureIds.has(id);
+    checkbox.addEventListener("change", () => {
+      if (checkbox.checked) selectedFeatureIds.add(id);
+      else selectedFeatureIds.delete(id);
+      renderLoadedBrandProducts();
+    });
+    const name = document.createElement("span");
+    name.textContent = featureNames.get(id) || `Icecat feature ${id}`;
+    label.append(checkbox, name);
+
+    const details = document.createElement("p");
+    const coverageDetails = [
+      `product coverage ${formatMetric(metric.productCoverage * 100, 1)}%`,
+    ];
+    if (metric.brandCoverage != null) {
+      coverageDetails.push(
+        `brand coverage ${formatMetric(metric.brandCoverage * 100, 1)}%` +
+          ` (${metric.brandsWithFeature} of ${metric.totalBrands} brands)`
+      );
+    }
+    const fillDates =
+      metric.firstFillDate && metric.lastFillDate
+        ? ` · filled ${formatIcecatDate(metric.firstFillDate)} to ${formatIcecatDate(metric.lastFillDate)}`
+        : "";
+    details.textContent =
+      `Score ${formatMetric(metric.score)} · TWP ${formatMetric(metric.twp)} · ` +
+      `velocity ${formatMetric(metric.velocity)} · ${lifecycleLabel(metric.lifecycleStatus)} · ` +
+      `${metric.productsWithFeature} of ${metric.totalProducts} products · ` +
+      `${coverageDetails.join(" · ")}${fillDates}`;
+
+    row.append(label, details);
+    list.append(row);
+  }
+  featureResults.append(list);
+}
+
+async function loadFeaturePopularity(page = 1) {
+  const categoryId = getFeatureCategoryId();
+  if (!categoryId) {
+    featureStatus.textContent = "Search products to discover a category first.";
+    return;
+  }
+
+  const requestId = ++activeFeatureRequestId;
+  featurePage = page;
+  featureStatus.textContent = "Loading Icecat feature popularity...";
+  loadPopularFeatures.disabled = true;
+
+  try {
+    const query = new URLSearchParams({
+      categoryId,
+      page: String(page),
+      perPage: featurePerPage.value,
+      sortBy: featureSort.value,
+      sortOrder: featureSortOrder.value,
+    });
+    const brandId = brandIdsByName.get(normalizeText(brandDropdown.value));
+    if (brandDropdown.value && brandId) query.set("brandId", brandId);
+
+    const lifecycleStatuses = [...featureLifecycle.selectedOptions]
+      .map((option) => option.value)
+      .filter(Boolean);
+    for (const status of lifecycleStatuses) {
+      query.append("filter.lifecycleStatuses", status);
+    }
+
+    if (featureScoreMin.value !== "") {
+      query.set("filter.score.min", featureScoreMin.value);
+    }
+    if (featureScoreMax.value !== "") {
+      query.set("filter.score.max", featureScoreMax.value);
+    }
+
+    const data = await fetchIcecatFeaturePopularity(query);
+    if (requestId !== activeFeatureRequestId) return;
+    renderFeaturePopularity(data);
+    const brandNote =
+      brandDropdown.value && !brandId
+        ? " Company-specific metrics unavailable because Icecat did not return this company's numeric ID; showing category-wide metrics."
+        : "";
+    featureStatus.textContent = `Updated ${data.features?.calculatedAt || "from the latest Icecat snapshot"}.${brandNote}`;
+  } catch (error) {
+    if (requestId === activeFeatureRequestId) {
+      featureStatus.textContent = `Feature popularity failed: ${
+        error instanceof Error ? error.message : String(error)
+      }`;
+      featureResults.replaceChildren();
+      featurePageLabel.textContent = "";
+      featurePreviousPage.disabled = true;
+      featureNextPage.disabled = true;
+    }
+  } finally {
+    if (requestId === activeFeatureRequestId) {
+      loadPopularFeatures.disabled = !getFeatureCategoryId();
+    }
+  }
+}
+
 async function runSearch() {
   const searchId = ++activeSearchId;
+  activeFeatureRequestId += 1;
   const selectedBrand = brandDropdown.value;
   activeSearchTokens = tokenizeQuery(searchInput.value);
   loadedBrandProducts = [];
   visibleResultCount = 0;
+  knownCategories.clear();
+  featureCategory.replaceChildren(
+    new Option("Loading categories from Icecat products...", "")
+  );
+  featureCategory.disabled = true;
+  loadPopularFeatures.disabled = !getFeatureCategoryId();
+  selectedFeatureIds.clear();
+  featureResults.replaceChildren();
+  featurePageLabel.textContent = "";
+  featurePreviousPage.disabled = true;
+  featureNextPage.disabled = true;
   results.replaceChildren();
   updateResultCount();
 
@@ -320,22 +570,24 @@ async function runSearch() {
   }
 
   searchStatus.textContent = `Searching ${productIds.length} Icecat products...`;
-  let skippedNotFound = 0;
+  let skippedUnavailable = 0;
 
   try {
     for (const [index, productId] of productIds.entries()) {
       if (searchId !== activeSearchId) return;
       searchStatus.textContent =
         `Checking product ${index + 1} of ${productIds.length}...` +
-        (skippedNotFound ? ` (${skippedNotFound} missing products skipped)` : "");
+        (skippedUnavailable
+          ? ` (${skippedUnavailable} unavailable products skipped)`
+          : "");
 
       let data;
       try {
         data = await fetchIcecatProduct(productId);
       } catch (error) {
         if (searchId !== activeSearchId) return;
-        if (error instanceof Error && error.status === 404) {
-          skippedNotFound += 1;
+        if (isIcecatProductUnavailable(error)) {
+          skippedUnavailable += 1;
           continue;
         }
         throw error;
@@ -344,18 +596,38 @@ async function runSearch() {
 
       const generalInfo = data.data.GeneralInfo;
       const brand = getIcecatText(generalInfo.Brand);
+      const categoryId = getPositiveId(
+        generalInfo.Category?.ID,
+        generalInfo.Category?.Id,
+        generalInfo.Category?.CategoryID,
+        generalInfo.CategoryID
+      );
+      const category = getIcecatText(generalInfo.Category?.Name);
+      addCategoryOption(categoryId, category);
+
+      const brandId = getPositiveId(
+        generalInfo.BrandID,
+        generalInfo.BrandId,
+        generalInfo.BrandInfo?.ID,
+        generalInfo.BrandInfo?.BrandID
+      );
+      if (brandId && brand) {
+        brandIdsByName.set(normalizeText(brand), brandId);
+      }
+
       if (selectedBrand && normalizeText(brand) !== normalizeText(selectedBrand)) {
         continue;
       }
 
       const family = getIcecatText(generalInfo.ProductFamily);
-      const category = getIcecatText(generalInfo.Category?.Name);
       const product = {
         icecatId: generalInfo.IcecatId ?? generalInfo.IcecatID ?? productId,
         name: getIcecatText(generalInfo.ProductName) || `Product ${productId}`,
         brand,
         family,
         category,
+        categoryId,
+        featureIds: getProductFeatureIds(data),
         description: getIcecatText(generalInfo.Description?.MiddleDesc),
         image: data.data.Gallery?.[0]?.Pic || data.data.Image?.HighPic || "",
       };
@@ -370,14 +642,18 @@ async function runSearch() {
         ].join(" ")
       );
 
-      if (selectedBrand) {
+      if (productMatchesQuery(product, activeSearchTokens)) {
         loadedBrandProducts.push(product);
+      }
+      if (selectedBrand) {
         addFamilyOption(family);
       }
 
       if (
         productMatchesQuery(product, activeSearchTokens) &&
-        productMatchesFamily(product)
+        productMatchesFamily(product) &&
+        productMatchesCategory(product) &&
+        productMatchesSelectedFeatures(product)
       ) {
         appendProduct(product);
       }
@@ -386,7 +662,17 @@ async function runSearch() {
     if (searchId === activeSearchId) {
       searchStatus.textContent =
         `Finished checking ${productIds.length} Icecat products. ` +
-        `${skippedNotFound} missing products (404) skipped.`;
+        `${skippedUnavailable} unavailable products skipped.`;
+      if (initialQuery && searchInput.value === initialQuery) {
+        searchStatus.textContent += " Results update as each product is checked.";
+      }
+      if (knownCategories.size === 0) {
+        featureCategory.replaceChildren(
+          new Option("No category IDs found in the loaded product data", "")
+        );
+        featureStatus.textContent =
+          "Icecat product data did not include category IDs for feature-popularity lookups.";
+      }
     }
   } catch (error) {
     if (searchId === activeSearchId) {
@@ -410,4 +696,50 @@ brandDropdown.addEventListener("change", () => {
 
 familyDropdown.addEventListener("change", renderLoadedBrandProducts);
 
+featureCategory.addEventListener("change", () => {
+  featureCategoryId.value = featureCategory.value;
+  selectedFeatureIds.clear();
+  renderLoadedBrandProducts();
+  void loadFeaturePopularity(1);
+});
+
+featureCategoryId.addEventListener("change", () => {
+  selectedFeatureIds.clear();
+  renderLoadedBrandProducts();
+  void loadFeaturePopularity(1);
+});
+
+featureCategoryId.addEventListener("input", () => {
+  loadPopularFeatures.disabled = !getFeatureCategoryId();
+});
+
+loadPopularFeatures.addEventListener("click", () => {
+  void loadFeaturePopularity(1);
+});
+
+featurePreviousPage.addEventListener("click", () => {
+  if (featurePage > 1) void loadFeaturePopularity(featurePage - 1);
+});
+
+featureNextPage.addEventListener("click", () => {
+  if (featurePage * Number(featurePerPage.value) < featureTotal) {
+    void loadFeaturePopularity(featurePage + 1);
+  }
+});
+
+for (const control of [
+  featureSort,
+  featureLifecycle,
+  featureSortOrder,
+  featureScoreMin,
+  featureScoreMax,
+  featurePerPage,
+]) {
+  control.addEventListener("change", () => {
+    featurePage = 1;
+    if (featureCategory.value) void loadFeaturePopularity(1);
+  });
+}
+
 resetFamilies("");
+if (initialQuery) void runSearch();

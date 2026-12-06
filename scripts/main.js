@@ -1,6 +1,10 @@
 
 import "./config.js"
-import { fetchIcecatProduct, rpc } from "./icecat.js";
+import {
+  fetchIcecatProduct,
+  isIcecatProductUnavailable,
+  rpc,
+} from "./icecat.js";
 
 const workerUrl = "https://snowy-pine-57a7.hung027558.workers.dev";
 
@@ -86,7 +90,12 @@ async function fetchXml(path, label) {
 const popularProducts = [];
 const output = document.getElementById("popular-products");
 const progress = document.getElementById("popular-progress");
+const previousButton = document.getElementById("popular-previous");
+const nextButton = document.getElementById("popular-next");
+const pageLabel = document.getElementById("popular-page");
+const productsPerPage = 6;
 const renderedCards = new Map();
+let currentPage = 0;
 
 function insertPopularProduct(product) {
   const index = popularProducts.findIndex(
@@ -94,13 +103,13 @@ function insertPopularProduct(product) {
   );
 
   if (index === -1) {
-    if (popularProducts.length === 25) return false;
+    if (popularProducts.length === 30) return false;
     popularProducts.push(product);
   } else {
     popularProducts.splice(index, 0, product);
   }
 
-  if (popularProducts.length > 25) popularProducts.pop();
+  if (popularProducts.length > 30) popularProducts.pop();
   return true;
 }
 
@@ -161,7 +170,6 @@ function renderPopularProducts() {
 
   for (const [icecatId, card] of renderedCards) {
     if (!currentIds.has(icecatId)) {
-      card.remove();
       renderedCards.delete(icecatId);
     }
   }
@@ -175,24 +183,59 @@ function renderPopularProducts() {
 
     card.querySelector(".product-popularity").textContent =
       `#${index + 1} - Popularity: ${product.popularity}`;
-    output.append(card);
   }
+
+  const pageCount = Math.max(1, Math.ceil(popularProducts.length / productsPerPage));
+  currentPage = Math.min(currentPage, pageCount - 1);
+  const firstProduct = currentPage * productsPerPage;
+  const visibleCards = popularProducts
+    .slice(firstProduct, firstProduct + productsPerPage)
+    .map((product) => renderedCards.get(product.icecatId));
+
+  output.replaceChildren(...visibleCards);
+  previousButton.disabled = currentPage === 0;
+  nextButton.disabled = currentPage >= pageCount - 1;
+  pageLabel.textContent = `Page ${currentPage + 1} of ${pageCount}`;
 }
+
+previousButton.addEventListener("click", () => {
+  if (currentPage > 0) {
+    currentPage -= 1;
+    renderPopularProducts();
+  }
+});
+
+nextButton.addEventListener("click", () => {
+  const pageCount = Math.max(1, Math.ceil(popularProducts.length / productsPerPage));
+  if (currentPage < pageCount - 1) {
+    currentPage += 1;
+    renderPopularProducts();
+  }
+});
 
 const productsXml = await fetchXml("/daily-index.xml.gz", "Products");
 const productIds = [
   ...productsXml.matchAll(/Product_ID="(.*?)" Updated=/g),
 ].map((match) => match[1]);
+let skippedUnavailable = 0;
 
 for (const [index, productId] of productIds.entries()) {
   progress.textContent = `Checking product ${index + 1} of ${productIds.length}...`;
-  const data = await fetchIcecatProduct(productId);
+  let data;
+  try {
+    data = await fetchIcecatProduct(productId);
+  } catch (error) {
+    if (!isIcecatProductUnavailable(error)) throw error;
+    skippedUnavailable += 1;
+    continue;
+  }
+
   const generalInfo = data.data.GeneralInfo;
   const gtinValue = generalInfo.GTIN;
   const gtinCandidate = (Array.isArray(gtinValue) ? gtinValue : [gtinValue])
     .find((value) => value != null && String(value).trim() !== "");
   const gtin = gtinCandidate == null ? "" : String(gtinCandidate).trim();
-
+  console.log("Testing "+productId )
   if (!gtin) {
     console.warn(`Skipping product ${productId}: no GTIN`);
     continue;
@@ -204,11 +247,7 @@ for (const [index, productId] of productIds.entries()) {
   });
 
   if (analyticsResponse.error || analyticsResponse.result?.isError) {
-    throw new Error(
-      `Analytics request failed for product ${productId}: ${
-        analyticsResponse.error?.message || "tool returned an error"
-      }`
-    );
+    console.log("Probing failed...")
   }
 
   const rawPopularity =
@@ -236,4 +275,6 @@ for (const [index, productId] of productIds.entries()) {
   if (changed) renderPopularProducts();
 }
 
-progress.textContent = `Finished checking ${productIds.length} products. Showing the top ${popularProducts.length}.`;
+progress.textContent =
+  `Finished checking ${productIds.length} products. Showing the top ${popularProducts.length}; ` +
+  `${skippedUnavailable} unavailable products skipped.`;

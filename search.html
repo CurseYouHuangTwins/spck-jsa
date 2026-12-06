@@ -31,6 +31,77 @@
                 <button class="btn-solid theme-primary" type="submit">Search</button>
             </div>
         </form>
+        <section class="feature-popularity-panel" aria-labelledby="feature-popularity-title">
+            <h2 id="feature-popularity-title">Popular category features</h2>
+            <p>Use Icecat feature popularity to find the most common or currently trending specifications in a category.</p>
+            <p>Select a feature to limit loaded product results to products that have that specification.</p>
+            <div class="feature-popularity-controls">
+                <label>
+                    Category
+                    <select class="form-control" id="feature-category" disabled>
+                        <option value="">Search products to load categories</option>
+                    </select>
+                </label>
+                <label>
+                    Or enter a category ID
+                    <input class="form-control" id="feature-category-id" type="number" min="1" step="1" inputmode="numeric">
+                </label>
+                <label>
+                    Sort by
+                    <select class="form-control" id="feature-sort">
+                        <option value="SORT_FIELD_SCORE">Popularity score</option>
+                        <option value="SORT_FIELD_TWP">Time-weighted popularity</option>
+                        <option value="SORT_FIELD_VELOCITY">Trend velocity</option>
+                        <option value="SORT_FIELD_PRODUCTS_WITH_FEATURE">Products with feature</option>
+                    </select>
+                </label>
+                <label>
+                    Trend
+                    <select class="form-control" id="feature-lifecycle" multiple size="3">
+                        <option value="LIFECYCLE_STATUS_EMERGING">Emerging</option>
+                        <option value="LIFECYCLE_STATUS_CORE">Core</option>
+                        <option value="LIFECYCLE_STATUS_STABLE">Stable</option>
+                        <option value="LIFECYCLE_STATUS_LEGACY">Legacy</option>
+                        <option value="LIFECYCLE_STATUS_DEPRECATED">Deprecated</option>
+                    </select>
+                </label>
+                <label>
+                    Sort order
+                    <select class="form-control" id="feature-sort-order">
+                        <option value="SORT_ORDER_DESC">Highest first</option>
+                        <option value="SORT_ORDER_ASC">Lowest first</option>
+                    </select>
+                </label>
+                <label>
+                    Minimum score (0-1)
+                    <input class="form-control" id="feature-score-min" type="number" min="0" max="1" step="0.01">
+                </label>
+                <label>
+                    Maximum score (0-1)
+                    <input class="form-control" id="feature-score-max" type="number" min="0" max="1" step="0.01">
+                </label>
+                <label>
+                    Results per page
+                    <select class="form-control" id="feature-per-page">
+                        <option value="50">50</option>
+                        <option value="100" selected>100</option>
+                        <option value="250">250</option>
+                        <option value="500">500</option>
+                        <option value="1000">1000</option>
+                    </select>
+                </label>
+                <button class="btn-solid theme-primary" id="load-popular-features" type="button" disabled>
+                    Load popular features
+                </button>
+            </div>
+            <p id="feature-status" aria-live="polite">Search products to discover available categories, or enter a category ID. Icecat access stays on the server.</p>
+            <div id="feature-results" class="feature-popularity-results"></div>
+            <nav class="feature-pagination" aria-label="Feature popularity pages">
+                <button class="page-link" id="feature-prev" type="button" disabled>Previous features</button>
+                <span id="feature-page" aria-live="polite"></span>
+                <button class="page-link" id="feature-next" type="button" disabled>Next features</button>
+            </nav>
+        </section>
         <nav class="mt-3" aria-label="Company pages">
             <a class="page-link d-inline-block" href="#" id="prev">Previous</a>
             <span class="page-link d-inline-block" id="cur" aria-current="page"></span>
