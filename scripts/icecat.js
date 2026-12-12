@@ -10,8 +10,10 @@ export class IcecatProductUnavailableError extends Error {
 }
 
 export function isIcecatProductUnavailable(error) {
-  return error instanceof IcecatProductUnavailableError ||
-    (error instanceof Error && error.status === 404);
+  return (
+    error instanceof IcecatProductUnavailableError ||
+    (error instanceof Error && error.status === 404)
+  );
 }
 
 export async function fetchIcecatProduct(icecatId) {
@@ -61,35 +63,53 @@ export async function fetchIcecatProduct(icecatId) {
   return data;
 }
 
-export async function fetchIcecatFeaturePopularity(parameters) {
+export async function fetchIcecatCatalogSearch({
+  query = "",
+  brand = "",
+  category = "",
+  page = 0,
+  format = "html",
+} = {}) {
   const url = new URL(ICECAT_PROXY_URL);
-  url.pathname = "/api/feature-popularity";
-  url.search = new URLSearchParams(parameters).toString();
-  const response = await fetch(url);
+  url.pathname = "/api/catalog-search";
+  const params = new URLSearchParams({
+    q: query,
+    page: String(page),
+    format,
+  });
+  if (brand) params.set("brand", brand);
+  if (category) params.set("category", category);
+  url.search = params.toString();
+
+  const response = await fetch(url, { method: "GET" });
+  const text = await response.text();
+  const contentType = response.headers.get("content-type") || "";
+
   if (!response.ok) {
-    let message = `Icecat feature popularity request failed (${response.status})`;
+    let message = `Icecat catalog search failed (${response.status})`;
     try {
-      const body = await response.json();
-      if (body.message) message = body.message;
-      else if (body.error) message = body.error;
+      const parsed = text ? JSON.parse(text) : null;
+      if (parsed?.error) message = parsed.error;
     } catch {
-      // Keep the HTTP status message when the proxy returns a non-JSON error.
+      // Keep status message for non-JSON error responses.
     }
-    const error = new Error(message);
-    error.status = response.status;
-    throw error;
+    const err = new Error(message);
+    err.status = response.status;
+    throw err;
   }
-  return response.json();
+
+  return {
+    html: contentType.includes("text/html") ? text : "",
+    json: contentType.includes("application/json") && text ? JSON.parse(text) : null,
+  };
 }
 
-const MCP_URL = "https://snowy-pine-57a7.hung027558.workers.dev/mcp";
-
 export async function rpc(method, params, id = Date.now()) {
-  const res = await fetch(ICECAT_PROXY_URL.slice(0, -4)+"mcp", {
+  const res = await fetch(ICECAT_PROXY_URL.slice(0, -4) + "mcp", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "Accept": "application/json, text/event-stream",
+      Accept: "application/json, text/event-stream",
       "MCP-Protocol-Version": "2025-03-26",
     },
     body: JSON.stringify({ jsonrpc: "2.0", id, method, params }),
@@ -97,11 +117,9 @@ export async function rpc(method, params, id = Date.now()) {
 
   const type = res.headers.get("content-type") || "";
   if (type.includes("text/event-stream")) {
-    // Take the last "data:" line from the event stream
     const text = await res.text();
-    const lines = text.split("\n").filter(l => l.startsWith("data:"));
+    const lines = text.split("\n").filter((l) => l.startsWith("data:"));
     return JSON.parse(lines[lines.length - 1].slice(5).trim());
   }
   return res.json();
-
 }

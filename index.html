@@ -3,14 +3,48 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Popular products</title>
+    <title>TechnoInfo — Product Specifications &amp; Popular Catalog</title>
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
     <main class="popular-products-page">
+        <section class="ti-portal-hero" aria-label="Product information portal overview">
+            <div>
+                <p class="ti-eyebrow">TechnoInfo Product Intelligence</p>
+                <h1>Verified hardware datasheets &amp; specifications.</h1>
+                <p class="ti-hero-lead">
+                    Browse structured technical specifications, high-resolution product galleries,
+                    certification badges, and live popularity rankings powered by Open Icecat.
+                </p>
+                <form class="ti-home-quick-search" action="search.html" method="get" role="search">
+                    <input type="search" name="q" placeholder="Search by product name, brand, or part number..." aria-label="Search catalog">
+                    <button type="submit">Search catalog</button>
+                </form>
+            </div>
+            <div class="ti-hero-stats" aria-label="Catalog highlights">
+                <div class="ti-hero-stat">
+                    <strong>Open Icecat</strong>
+                    <span>Verified datasheets</span>
+                </div>
+                <div class="ti-hero-stat">
+                    <strong>GTIN &amp; MPN</strong>
+                    <span>Structured identifiers</span>
+                </div>
+                <div class="ti-hero-stat">
+                    <strong>Media &amp; PDFs</strong>
+                    <span>Rich spec sheets</span>
+                </div>
+                <div class="ti-hero-stat">
+                    <strong>Live Index</strong>
+                    <span>Popularity ranked</span>
+                </div>
+            </div>
+        </section>
+
         <header class="popular-products-header">
             <div>
-                <h1>Popular products</h1>
+                <p class="ti-eyebrow">Live Ranking</p>
+                <h2>Popular products</h2>
                 <p id="popular-progress" aria-live="polite">Loading product index...</p>
             </div>
             <nav class="popular-carousel-controls" aria-label="Popular products pages">

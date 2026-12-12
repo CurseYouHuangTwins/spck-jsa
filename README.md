@@ -9,6 +9,12 @@ Configure the Cloudflare Worker secret `ICECAT_FEATURE_POPULARITY_ACCESS_KEY` wi
 Icecat Access-Key, then redeploy the Worker. Keep this key in Worker secrets; do not
 put it in browser scripts or `scripts/config.js`.
 
+The search page also loads the feedback-sorted Computers & Peripherals catalog from
+Icecat's search endpoint through `/api/catalog-search` on the same Worker. Redeploy
+the Worker after updating `workers/icecat-proxy.js` for live catalog results. Product
+details continue to load through the existing Icecat API proxy, and catalog cards
+using Icecat's logo or a missing-image placeholder are excluded.
+
 ## Login
 The login form sends credentials to `/api/login` on the same Worker. Configure the
 Cloudflare Worker secret `USERS_DATABASE_AUTH_TOKEN` with a Turso token that can read

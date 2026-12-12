@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register — TechnoInfo</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <main class="ti-auth-main">
+      <section class="ti-auth-showcase" aria-label="TechnoInfo registration benefits">
+        <div>
+          <p class="ti-eyebrow">TechnoInfo Registration</p>
+          <h1>Create your product intelligence account.</h1>
+          <p>Register in seconds to get a 2-day signed-in session and direct access to Icecat product listings.</p>
+        </div>
+        <ul class="ti-auth-perks">
+          <li><strong>Instant Activation</strong><span>Your account is created and signed in immediately upon registration.</span></li>
+          <li><strong>2-Day Session Cookie</strong><span>Stores your <code>userId</code> cookie securely for 48 hours.</span></li>
+          <li><strong>Full Datasheet Access</strong><span>Seamless navigation between TechnoInfo specs and Icecat product pages.</span></li>
+        </ul>
+      </section>
+
+      <section class="ti-auth-form-panel" aria-labelledby="register-heading">
+        <h2 id="register-heading">Create an account</h2>
+        <p class="ti-auth-subtitle">Choose a username and password to register.</p>
+        <form id="register-form" class="ti-auth-form">
+          <div class="ti-field">
+            <label for="reg-user">Username</label>
+            <input class="form-control" type="text" id="reg-user" name="username" autocomplete="username" minlength="3" maxlength="256" placeholder="Minimum 3 characters" required>
+          </div>
+          <div class="ti-field">
+            <label for="reg-password">Password</label>
+            <div class="ti-password-wrap">
+              <input class="form-control" type="password" id="reg-password" name="password" autocomplete="new-password" minlength="4" maxlength="1024" placeholder="Minimum 4 characters" required>
+              <button class="ti-password-toggle" type="button" id="toggle-reg-password" aria-label="Show password">Show</button>
+            </div>
+          </div>
+          <div class="ti-field">
+            <label for="reg-confirm">Confirm password</label>
+            <input class="form-control" type="password" id="reg-confirm" name="confirmPassword" autocomplete="new-password" minlength="4" maxlength="1024" placeholder="Re-enter your password" required>
+          </div>
+          <button class="ti-auth-submit" type="submit">Create account</button>
+        </form>
+        <div id="register_status" class="ti-auth-alert" role="alert" aria-live="polite"></div>
+        <p class="ti-auth-switch">
+          Already have an account? <a id="login-link" href="login.html">Log in</a>
+        </p>
+      </section>
+    </main>
+    <script type="module" src="./scripts/register.js"></script>
+</body>
+</html>

@@ -1,5 +1,4 @@
-
-import "./config.js"
+import "./config.js";
 import {
   fetchIcecatProduct,
   isIcecatProductUnavailable,
@@ -142,24 +141,35 @@ function createProductCard(product) {
   rank.className = "product-popularity";
   rank.textContent = `Popularity: ${product.popularity}`;
 
-  const title = document.createElement("h2");
+  const title = document.createElement("h3");
   title.className = "card-title";
   title.textContent = product.name;
 
-  const brand = document.createElement("p");
-  brand.className = "card-subtitle fg-3";
-  brand.textContent = product.brand;
+  const metaRow = document.createElement("div");
+  metaRow.className = "ti-card-meta-row";
+  if (product.brand) {
+    const brandChip = document.createElement("span");
+    brandChip.className = "ti-card-chip";
+    brandChip.textContent = product.brand;
+    metaRow.append(brandChip);
+  }
+  if (product.category) {
+    const catChip = document.createElement("span");
+    catChip.className = "ti-card-chip";
+    catChip.textContent = product.category;
+    metaRow.append(catChip);
+  }
 
   const description = document.createElement("p");
   description.className = "card-text";
-  description.textContent = product.description;
+  description.textContent = product.description || "View complete technical datasheet and specifications.";
 
   const link = document.createElement("a");
   link.className = "btn-solid theme-primary mt-auto";
   link.href = `product.html?product=${encodeURIComponent(product.icecatId)}`;
-  link.textContent = "Go to product";
+  link.textContent = "View datasheet";
 
-  body.append(rank, title, brand, description, link);
+  body.append(rank, title, metaRow, description, link);
   card.append(body);
   column.append(card);
   return column;
@@ -168,7 +178,7 @@ function createProductCard(product) {
 function renderPopularProducts() {
   const currentIds = new Set(popularProducts.map((product) => product.icecatId));
 
-  for (const [icecatId, card] of renderedCards) {
+  for (const [icecatId] of renderedCards) {
     if (!currentIds.has(icecatId)) {
       renderedCards.delete(icecatId);
     }
@@ -182,7 +192,7 @@ function renderPopularProducts() {
     }
 
     card.querySelector(".product-popularity").textContent =
-      `#${index + 1} - Popularity: ${product.popularity}`;
+      `#${index + 1} · Popularity ${product.popularity}`;
   }
 
   const pageCount = Math.max(1, Math.ceil(popularProducts.length / productsPerPage));
@@ -213,68 +223,82 @@ nextButton.addEventListener("click", () => {
   }
 });
 
-const productsXml = await fetchXml("/daily-index.xml.gz", "Products");
-const productIds = [
-  ...productsXml.matchAll(/Product_ID="(.*?)" Updated=/g),
-].map((match) => match[1]);
-let skippedUnavailable = 0;
+try {
+  const productsXml = await fetchXml("/daily-index.xml.gz", "Products");
+  const productIds = [
+    ...new Set(
+      [...productsXml.matchAll(/Product_ID="(.*?)" Updated=/g)].map((match) => match[1])
+    ),
+  ];
+  let skippedUnavailable = 0;
 
-for (const [index, productId] of productIds.entries()) {
-  progress.textContent = `Checking product ${index + 1} of ${productIds.length}...`;
-  let data;
-  try {
-    data = await fetchIcecatProduct(productId);
-  } catch (error) {
-    if (!isIcecatProductUnavailable(error)) throw error;
-    skippedUnavailable += 1;
-    continue;
+  for (const [index, productId] of productIds.entries()) {
+    progress.textContent = `Scanning catalog ${index + 1} of ${productIds.length}...`;
+    let data;
+    try {
+      data = await fetchIcecatProduct(productId);
+    } catch (error) {
+      if (!isIcecatProductUnavailable(error) && error?.status !== 403) {
+        console.warn(`Skipping product ${productId}:`, error);
+      }
+      skippedUnavailable += 1;
+      continue;
+    }
+
+    const generalInfo = data.data?.GeneralInfo;
+    if (!generalInfo) {
+      skippedUnavailable += 1;
+      continue;
+    }
+
+    const gtinValue = generalInfo.GTIN;
+    const gtinCandidate = (Array.isArray(gtinValue) ? gtinValue : [gtinValue])
+      .find((value) => value != null && String(value).trim() !== "");
+    const gtin = gtinCandidate == null ? "" : String(gtinCandidate).trim();
+    if (!gtin) continue;
+
+    let popularity = 0;
+    try {
+      const analyticsResponse = await rpc("tools/call", {
+        name: "product_analytics",
+        arguments: { gtin },
+      });
+      const rawPopularity = analyticsResponse?.result?.structuredContent?.popularity;
+      const parsedPopularity = Number(rawPopularity);
+      if (
+        rawPopularity === undefined ||
+        rawPopularity === null ||
+        rawPopularity === "" ||
+        !Number.isFinite(parsedPopularity)
+      ) {
+        continue;
+      }
+      popularity = parsedPopularity;
+    } catch (error) {
+      console.warn(`Popularity lookup failed for ${productId}:`, error);
+      continue;
+    }
+
+    const icecatId = generalInfo.IcecatID ?? generalInfo.IcecatId ?? productId;
+    const changed = insertPopularProduct({
+      icecatId,
+      name: generalInfo.ProductName || generalInfo.Title || `Product ${productId}`,
+      brand: generalInfo.Brand || "",
+      category: generalInfo.Category?.Name?.Value || "",
+      description: generalInfo.Description?.MiddleDesc || generalInfo.Description?.ShortDesc || "",
+      image: data.data.Gallery?.[0]?.Pic || data.data.Image?.HighPic || "",
+      popularity,
+    });
+
+    if (changed) renderPopularProducts();
   }
 
-  const generalInfo = data.data.GeneralInfo;
-  const gtinValue = generalInfo.GTIN;
-  const gtinCandidate = (Array.isArray(gtinValue) ? gtinValue : [gtinValue])
-    .find((value) => value != null && String(value).trim() !== "");
-  const gtin = gtinCandidate == null ? "" : String(gtinCandidate).trim();
-  console.log("Testing "+productId )
-  if (!gtin) {
-    console.warn(`Skipping product ${productId}: no GTIN`);
-    continue;
-  }
-
-  const analyticsResponse = await rpc("tools/call", {
-    name: "product_analytics",
-    arguments: { gtin },
-  });
-
-  if (analyticsResponse.error || analyticsResponse.result?.isError) {
-    console.log("Probing failed...")
-  }
-
-  const rawPopularity =
-    analyticsResponse.result?.structuredContent?.popularity;
-  const popularity = Number(rawPopularity);
-  if (
-    rawPopularity === undefined ||
-    rawPopularity === null ||
-    rawPopularity === "" ||
-    !Number.isFinite(popularity)
-  ) {
-    throw new Error(`Invalid popularity score for product ${productId}`);
-  }
-
-  const icecatId = generalInfo.IcecatID ?? generalInfo.IcecatId ?? productId;
-  const changed = insertPopularProduct({
-    icecatId,
-    name: generalInfo.ProductName || `Product ${productId}`,
-    brand: generalInfo.Brand || "",
-    description: generalInfo.Description?.MiddleDesc || "",
-    image: data.data.Gallery?.[0]?.Pic || data.data.Image?.HighPic || "",
-    popularity,
-  });
-
-  if (changed) renderPopularProducts();
+  progress.textContent =
+    `Finished checking ${productIds.length} products. Showing top ${popularProducts.length} ` +
+    `(${skippedUnavailable} unavailable skipped).`;
+} catch (error) {
+  progress.textContent = `Could not load popular products: ${
+    error instanceof Error ? error.message : String(error)
+  }`;
+  console.error(error);
 }
-
-progress.textContent =
-  `Finished checking ${productIds.length} products. Showing the top ${popularProducts.length}; ` +
-  `${skippedUnavailable} unavailable products skipped.`;

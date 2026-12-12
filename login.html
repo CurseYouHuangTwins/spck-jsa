@@ -3,22 +3,46 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Log in</title>
-    <style>
-
-    </style>
+    <title>Log in — TechnoInfo</title>
+    <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-    <main>
-      <h1>Log in</h1>
-      <form id="login-form">
-        <label for="user">Username</label>
-        <input type="text" id="user" name="username" autocomplete="username" required>
-        <label for="password">Password</label>
-        <input type="password" id="password" name="password" autocomplete="current-password" required>
-        <button type="submit">Log in</button>
-      </form>
-      <div id="error_popup" role="alert" aria-live="polite"></div>
+    <main class="ti-auth-main">
+      <section class="ti-auth-showcase" aria-label="TechnoInfo account benefits">
+        <div>
+          <p class="ti-eyebrow">TechnoInfo Member Access</p>
+          <h1>Unlock full product listing redirects.</h1>
+          <p>Sign in once and stay authenticated for 2 days to jump straight from datasheets to original Icecat product pages.</p>
+        </div>
+        <ul class="ti-auth-perks">
+          <li><strong>Direct Product Links</strong><span>Access original Icecat listings directly from every datasheet.</span></li>
+          <li><strong>2-Day Session Cookie</strong><span>Your <code>userId</code> cookie stays active for 48 hours across visits.</span></li>
+          <li><strong>Instant Catalog Search</strong><span>Filter verified Open Icecat products by brand and category.</span></li>
+        </ul>
+      </section>
+
+      <section class="ti-auth-form-panel" aria-labelledby="login-heading">
+        <h2 id="login-heading">Sign in to TechnoInfo</h2>
+        <p class="ti-auth-subtitle">Enter your account credentials to continue.</p>
+        <form id="login-form" class="ti-auth-form">
+          <div class="ti-field">
+            <label for="user">Username</label>
+            <input class="form-control" type="text" id="user" name="username" autocomplete="username" placeholder="Enter your username" required>
+          </div>
+          <div class="ti-field">
+            <label for="password">Password</label>
+            <div class="ti-password-wrap">
+              <input class="form-control" type="password" id="password" name="password" autocomplete="current-password" placeholder="Enter your password" required>
+              <button class="ti-password-toggle" type="button" id="toggle-password" aria-label="Show password">Show</button>
+            </div>
+          </div>
+          <button class="ti-auth-submit" type="submit">Log in</button>
+        </form>
+        <div id="error_popup" class="ti-auth-alert" role="alert" aria-live="polite"></div>
+        <p class="ti-auth-switch">
+          New to TechnoInfo? <a id="register-link" href="register.html">Create an account</a>
+        </p>
+      </section>
     </main>
     <script type="module" src="./scripts/login.js"></script>
 </body>

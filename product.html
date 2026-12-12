@@ -4,85 +4,109 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
-
+    <title>Product Datasheet — TechnoInfo</title>
+    <link rel="stylesheet" href="css/style.css">
 </head>
 
 <body>
-    <div class="container card">
-        <div id="product" class="row">
-            <div class="col-6 product-col">
-                <div id="carouselStacked" class="carousel slide card">
-                    <div class="d-flex justify-content-between align-items-center  product-col">
-                        <div>
-                            <button class="btn-icon btn-sm" type="button" data-bs-target="#carouselStacked" data-bs-slide="prev">
-                    <span class="carousel-icon-prev" aria-hidden="true"></span>
-                    <span class="visually-hidden">Previous</span>
-                </button>
-                            <button class="btn-icon btn-sm" type="button" data-bs-target="#carouselStacked" data-bs-slide="next">
-                    <span class="carousel-icon-next" aria-hidden="true"></span>
-                    <span class="visually-hidden">Next</span>
-                </button>
-                        </div>
-                        <div class="carousel-indicators" id="product-indicator">
-                            <button type="button" data-bs-target="#carouselStacked" data-bs-slide-to="0" class="active" aria-current="true" aria-label="Slide 1"></button>
-                        </div>
-                    </div>
-                    <div class="carousel-inner rounded-5" id="carousel">
-                        <div class="carousel-item active">
-                            <img id="carousel-one" src="https://thumbs.dreamstime.com/b/bold-red-triangle-exclamation-mark-symbolizing-caution-alertness-red-warning-triangle-exclamation-mark-safety-365565643.jpg" class="d-block w-100 gallery" alt="...">
-                        </div>
-                    </div>
-                </div>
-                <div>
-                    <div id="badges">
+    <main class="ti-product-page">
+        <nav class="ti-breadcrumb-bar" aria-label="Breadcrumb">
+            <div class="ti-breadcrumb-links">
+                <a href="index.html">Popular Catalog</a>
+                <span aria-hidden="true">/</span>
+                <a href="search.html">Product Search</a>
+                <span aria-hidden="true">/</span>
+                <span id="breadcrumb-product">Product Datasheet</span>
+            </div>
+            <span id="breadcrumb-id" class="ti-card-chip">Loading...</span>
+        </nav>
 
-                    </div>
-                    <div class="product-specifications">
-                        <div class="spec-tabs-scrollbar" id="specTabsScrollbar" role="scrollbar" aria-label="Scroll product specification tabs" aria-controls="myTab" aria-orientation="horizontal" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0" hidden>
-                            <div class="spec-tabs-scrollbar-thumb" id="specTabsScrollbarThumb"></div>
+        <section class="ti-datasheet-card" aria-labelledby="product-name">
+            <div id="product" class="row g-4 align-items-start">
+                <div class="col-12 col-lg-5 product-col">
+                    <div id="carouselStacked" class="carousel slide ti-gallery-panel">
+                        <div class="ti-gallery-controls">
+                            <div class="hstack gap-2">
+                                <button class="btn-icon btn-sm" type="button" data-bs-target="#carouselStacked" data-bs-slide="prev">
+                                    <span class="carousel-icon-prev" aria-hidden="true"></span>
+                                    <span class="visually-hidden">Previous</span>
+                                </button>
+                                <button class="btn-icon btn-sm" type="button" data-bs-target="#carouselStacked" data-bs-slide="next">
+                                    <span class="carousel-icon-next" aria-hidden="true"></span>
+                                    <span class="visually-hidden">Next</span>
+                                </button>
+                            </div>
+                            <div class="carousel-indicators" id="product-indicator">
+                                <button type="button" data-bs-target="#carouselStacked" data-bs-slide-to="0" class="active" aria-current="true" aria-label="Slide 1"></button>
+                            </div>
                         </div>
-                        <ul class="nav nav-tabs" id="myTab" role="tablist" aria-label="Product specifications">
-                        </ul>
-                        <div class="tab-content" id="myTabContent">
+                        <div class="carousel-inner rounded-4" id="carousel">
+                            <div class="carousel-item active">
+                                <img id="carousel-one" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='480' viewBox='0 0 640 480'%3E%3Crect width='640' height='480' fill='%23f4f7fc'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%235b6b86' font-family='sans-serif' font-size='20'%3ELoading product image...%3C/text%3E%3C/svg%3E" class="d-block w-100 gallery" alt="Product image">
+                            </div>
                         </div>
                     </div>
+                    <div id="badges" class="ti-badges-strip" aria-label="Product feature badges"></div>
+                </div>
+
+                <div class="col-12 col-lg-7 product-col">
+                    <div id="brand" class="ti-brand-header"></div>
+                    <h1 id="product-name" class="ti-product-title">Loading product datasheet...</h1>
+
+                    <div id="product-highlights" class="ti-spec-highlights" aria-label="Key product identifiers"></div>
+
+                    <div class="ti-access-panel">
+                        <div class="ti-access-copy">
+                            <strong>Original Icecat Product Listing</strong>
+                            <span id="product-access-hint">Sign in to open the full external Icecat product page.</span>
+                        </div>
+                        <div id="product-access-actions"></div>
+                    </div>
+
+                    <h2 class="h6 text-uppercase text-muted fw-bold mb-2">Product Overview</h2>
+                    <div id="contents" class="ti-product-description">Fetching product overview...</div>
                 </div>
             </div>
-            <div class="col-6 product-col">
-                <div id="brand">
-                    
+        </section>
+
+        <section class="ti-section-card" aria-labelledby="specs-heading">
+            <h2 id="specs-heading" class="ti-section-heading">Technical Specifications</h2>
+            <div class="product-specifications">
+                <div class="spec-tabs-scrollbar" id="specTabsScrollbar" role="scrollbar" aria-label="Scroll product specification tabs" aria-controls="myTab" aria-orientation="horizontal" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0" hidden>
+                    <div class="spec-tabs-scrollbar-thumb" id="specTabsScrollbarThumb"></div>
                 </div>
-                <h1 id="product-name">Product not found!</h1><br>
-                <p id="contents">Product not found!</p>
-                <h1>Multimedia</h1>
-                <div id="multimedia">
-                    
-                    <ul class="nav nav-tabs" id="myTabM" role="tablist" aria-label="Product specifications">
-                    </ul>
-                    <div class="tab-content" id="myTabContentM">
-                    </div>
-                </div>
+                <ul class="nav nav-tabs" id="myTab" role="tablist" aria-label="Product specifications"></ul>
+                <div class="tab-content" id="myTabContent"></div>
             </div>
-        </div>
-    </div>
-    <div class="container">
-        <h1>Products similar to this</h1>
-        <div id="similar" class="row"></div>
-    </div>
+        </section>
+
+        <section class="ti-section-card" aria-labelledby="multimedia-heading">
+            <h2 id="multimedia-heading" class="ti-section-heading">Multimedia &amp; Documentation</h2>
+            <div id="multimedia">
+                <ul class="nav nav-tabs" id="myTabM" role="tablist" aria-label="Product multimedia"></ul>
+                <div class="tab-content" id="myTabContentM"></div>
+            </div>
+        </section>
+
+        <section class="ti-section-card" aria-labelledby="similar-heading">
+            <h2 id="similar-heading" class="ti-section-heading">Related Products</h2>
+            <div id="similar" class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-3"></div>
+        </section>
+    </main>
+
     <dialog class="dialog" id="exampleDialog">
         <div class="dialog-header">
-            <h1 class="dialog-title" id="dialog-title">Info</h1>
+            <h2 class="dialog-title h5" id="dialog-title">Feature Badge</h2>
             <button type="button" class="btn-close" data-bs-dismiss="dialog" aria-label="Close"></button>
         </div>
         <div class="dialog-body" id="dialog-badges">
-            <p>Why are you accessing this?</p>
+            <p>Select a badge to inspect its description.</p>
         </div>
         <div class="dialog-footer">
             <button type="button" class="btn-solid theme-secondary" data-bs-dismiss="dialog">Close</button>
         </div>
     </dialog>
-    <a id="experimental" href="#">EXPERIMENTAL!!! Click here for access to original IceCat listing</a>
+
     <script type="module" src="scripts/product.js"></script>
 </body>
 

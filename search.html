@@ -3,113 +3,78 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Search products</title>
+    <meta name="theme-color" content="#183c91">
+    <title>Product Catalog Search — TechnoInfo</title>
+    <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-    <main class="container py-4">
-        <h1>Search products</h1>
-        <form id="search-form" class="row g-3 align-items-end">
-            <div class="col-md-5">
-                <label class="form-label" for="search-input">Search words</label>
+    <main class="search-page">
+        <header class="search-hero">
+            <div class="search-hero-copy">
+                <p class="search-eyebrow">TechnoInfo <span>&times;</span> Icecat</p>
+                <h1>Search verified product datasheets.</h1>
+                <p>Explore Open Icecat products, filter by brand and category, and open complete technical specifications.</p>
+            </div>
+            <a class="search-source" href="https://icecat.biz/en/search/computers-peripherals?sort=feedback-" target="_blank" rel="noopener noreferrer">
+                <span class="search-source-mark" aria-hidden="true">i</span>
+                <span><strong>Open Icecat Catalog</strong><small>Verified datasheets only</small></span>
+                <span class="search-source-arrow" aria-hidden="true">&#8599;</span>
+            </a>
+        </header>
+
+        <form id="search-form" class="search-panel row g-3 align-items-end">
+            <div class="col-12 col-md-4">
+                <label class="form-label" for="search-input">Search keywords</label>
                 <input class="form-control" id="search-input" type="search"
-                    placeholder="For example: laptop desktop">
-                <small>Matches any search word in product names, descriptions, families, categories, brands, or part codes.</small>
+                    placeholder="Laptop, monitor, ink cartridge, MPN...">
             </div>
-            <div class="col-md-3">
-                <label class="form-label" for="brandDropdown">Company</label>
+            <div class="col-12 col-sm-6 col-md-3">
+                <label class="form-label" for="brandDropdown">Brand</label>
                 <select class="form-control" id="brandDropdown">
-                    <option value="">All companies</option>
+                    <option value="">All brands</option>
                 </select>
             </div>
-            <div class="col-md-3">
-                <label class="form-label" for="familyDropdown">Product family</label>
-                <select class="form-control" id="familyDropdown" disabled>
-                    <option value="">Select a company first</option>
+            <div class="col-12 col-sm-6 col-md-3">
+                <label class="form-label" for="categoryDropdown">Category</label>
+                <select class="form-control" id="categoryDropdown">
+                    <option value="">All categories</option>
                 </select>
             </div>
-            <div class="col-md-1">
-                <button class="btn-solid theme-primary" type="submit">Search</button>
+            <div class="col-12 col-md-2 d-grid gap-2">
+                <label class="form-label" for="sortDropdown">Sort by</label>
+                <select class="form-control" id="sortDropdown">
+                    <option value="">Default order</option>
+                    <option value="brand-asc">Brand (A–Z)</option>
+                    <option value="brand-desc">Brand (Z–A)</option>
+                    <option value="category-asc">Category (A–Z)</option>
+                    <option value="category-desc">Category (Z–A)</option>
+                </select>
+            </div>
+            <div class="col-12 d-flex flex-wrap gap-2 justify-content-end">
+                <button class="btn-outline theme-secondary px-3" id="reset-filters" type="button">Reset filters</button>
+                <button class="btn-solid theme-primary px-4" type="submit">Search catalog</button>
             </div>
         </form>
-        <section class="feature-popularity-panel" aria-labelledby="feature-popularity-title">
-            <h2 id="feature-popularity-title">Popular category features</h2>
-            <p>Use Icecat feature popularity to find the most common or currently trending specifications in a category.</p>
-            <p>Select a feature to limit loaded product results to products that have that specification.</p>
-            <div class="feature-popularity-controls">
-                <label>
-                    Category
-                    <select class="form-control" id="feature-category" disabled>
-                        <option value="">Search products to load categories</option>
-                    </select>
-                </label>
-                <label>
-                    Or enter a category ID
-                    <input class="form-control" id="feature-category-id" type="number" min="1" step="1" inputmode="numeric">
-                </label>
-                <label>
-                    Sort by
-                    <select class="form-control" id="feature-sort">
-                        <option value="SORT_FIELD_SCORE">Popularity score</option>
-                        <option value="SORT_FIELD_TWP">Time-weighted popularity</option>
-                        <option value="SORT_FIELD_VELOCITY">Trend velocity</option>
-                        <option value="SORT_FIELD_PRODUCTS_WITH_FEATURE">Products with feature</option>
-                    </select>
-                </label>
-                <label>
-                    Trend
-                    <select class="form-control" id="feature-lifecycle" multiple size="3">
-                        <option value="LIFECYCLE_STATUS_EMERGING">Emerging</option>
-                        <option value="LIFECYCLE_STATUS_CORE">Core</option>
-                        <option value="LIFECYCLE_STATUS_STABLE">Stable</option>
-                        <option value="LIFECYCLE_STATUS_LEGACY">Legacy</option>
-                        <option value="LIFECYCLE_STATUS_DEPRECATED">Deprecated</option>
-                    </select>
-                </label>
-                <label>
-                    Sort order
-                    <select class="form-control" id="feature-sort-order">
-                        <option value="SORT_ORDER_DESC">Highest first</option>
-                        <option value="SORT_ORDER_ASC">Lowest first</option>
-                    </select>
-                </label>
-                <label>
-                    Minimum score (0-1)
-                    <input class="form-control" id="feature-score-min" type="number" min="0" max="1" step="0.01">
-                </label>
-                <label>
-                    Maximum score (0-1)
-                    <input class="form-control" id="feature-score-max" type="number" min="0" max="1" step="0.01">
-                </label>
-                <label>
-                    Results per page
-                    <select class="form-control" id="feature-per-page">
-                        <option value="50">50</option>
-                        <option value="100" selected>100</option>
-                        <option value="250">250</option>
-                        <option value="500">500</option>
-                        <option value="1000">1000</option>
-                    </select>
-                </label>
-                <button class="btn-solid theme-primary" id="load-popular-features" type="button" disabled>
-                    Load popular features
-                </button>
+
+        <!-- Invisible staging buffer for GET HTML search card extraction -->
+        <div id="icecat-raw-cards-container" hidden aria-hidden="true" style="display: none;"></div>
+
+        <section class="search-results-section" aria-labelledby="results-title">
+            <div class="results-heading">
+                <div>
+                    <p class="search-eyebrow">Product Directory</p>
+                    <h2 id="results-title">Matching products</h2>
+                </div>
+                <p id="search-count" aria-live="polite">Preparing catalog...</p>
             </div>
-            <p id="feature-status" aria-live="polite">Search products to discover available categories, or enter a category ID. Icecat access stays on the server.</p>
-            <div id="feature-results" class="feature-popularity-results"></div>
-            <nav class="feature-pagination" aria-label="Feature popularity pages">
-                <button class="page-link" id="feature-prev" type="button" disabled>Previous features</button>
-                <span id="feature-page" aria-live="polite"></span>
-                <button class="page-link" id="feature-next" type="button" disabled>Next features</button>
+            <p id="search-status" class="search-status" aria-live="polite">Loading Icecat product directory...</p>
+            <nav class="search-pagination" aria-label="Product result pages">
+                <button class="page-link" id="prev" type="button" disabled>Previous page</button>
+                <span class="page-link" id="cur" aria-current="page">Page 1</span>
+                <button class="page-link" id="next" type="button" disabled>Next page</button>
             </nav>
+            <div id="results" class="search-results-grid"></div>
         </section>
-        <nav class="mt-3" aria-label="Company pages">
-            <a class="page-link d-inline-block" href="#" id="prev">Previous</a>
-            <span class="page-link d-inline-block" id="cur" aria-current="page"></span>
-            <a class="page-link d-inline-block" href="#" id="next">Next</a>
-        </nav>
-        <p id="search-status" class="mt-3" aria-live="polite">Loading Icecat product and company lists...</p>
-        <p id="search-count" aria-live="polite">No search results yet.</p>
-        <div id="results" class="container row g-3"></div>
     </main>
     <script type="module" src="./scripts/search.js"></script>
 </body>
